@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STRESS RELIEF SANDBOX</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --panel: #111;
+    --border: #2a2a2a;
+    --accent: #ff3333;
+    --yellow: #ffcc00;
+    --orange: #ff6600;
+    --green: #00ff88;
+    --text: #f0f0f0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Space Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  #canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    cursor: crosshair;
+  }
+
+  /* Toolbar */
+  #toolbar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    background: rgba(17,17,17,0.95);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    z-index: 100;
+    box-shadow: 0 0 40px rgba(255,51,51,0.15);
+  }
+
+  .tool-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: transparent;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    min-width: 60px;
+  }
+
+  .tool-btn .icon { font-size: 24px; line-height: 1; }
+  .tool-btn:hover { border-color: #444; color: #aaa; transform: translateY(-2px); }
+  .tool-btn.active {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(255,51,51,0.1);
+    box-shadow: 0 0 15px rgba(255,51,51,0.3);
+  }
+  .tool-btn.active .icon { filter: drop-shadow(0 0 6px currentColor); }
+
+  .tool-btn:nth-child(1).active { border-color: #aaa; color: #fff; box-shadow: 0 0 15px rgba(255,255,255,0.2); }
+  .tool-btn:nth-child(2).active { border-color: var(--orange); color: var(--orange); box-shadow: 0 0 15px rgba(255,102,0,0.3); }
+  .tool-btn:nth-child(3).active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 15px rgba(255,51,51,0.3); }
+  .tool-btn:nth-child(4).active { border-color: var(--yellow); color: var(--yellow); box-shadow: 0 0 15px rgba(255,204,0,0.3); }
+  .tool-btn:nth-child(5).active { border-color: var(--green); color: var(--green); box-shadow: 0 0 15px rgba(0,255,136,0.3); }
+
+  /* Color picker for spray */
+  #spray-colors {
+    position: fixed;
+    bottom: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    gap: 8px;
+    z-index: 100;
+  }
+  #spray-colors.show { display: flex; }
+  .color-dot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .color-dot:hover, .color-dot.selected { transform: scale(1.3); border-color: white; }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    color: #333;
+    font-size: 11px;
+    z-index: 100;
+    line-height: 1.8;
+  }
+  #hud .title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 28px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  /* Spawn cockroach btn */
+  #spawn-roach {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(17,17,17,0.9);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    color: #666;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 8px 14px;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.15s;
+  }
+  #spawn-roach:hover { border-color: #444; color: #aaa; }
+
+  /* Reset btn */
+  #reset-btn {
+    position: fixed;
+    top: 60px;
+    right: 20px;
+    background: rgba(17,17,17,0.9);
+    border: 2px solid #1a1a1a;
+    border-radius: 10px;
+    color: #444;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 8px 14px;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.15s;
+  }
+  #reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Cursor custom */
+  .cursor-hammer   { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext y='28' font-size='28'%3E🔨%3C/text%3E%3C/svg%3E") 4 28, crosshair; }
+  .cursor-fire     { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext y='28' font-size='28'%3E🔥%3C/text%3E%3C/svg%3E") 16 28, crosshair; }
+  .cursor-gun      { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext y='28' font-size='28'%3E🔫%3C/text%3E%3C/svg%3E") 0 16, crosshair; }
+  .cursor-spray    { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext y='28' font-size='28'%3E🎨%3C/text%3E%3C/svg%3E") 4 28, crosshair; }
+  .cursor-freeze   { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext y='28' font-size='28'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E") 16 16, crosshair; }
+  .cursor-electric { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext y='28' font-size='28'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E") 16 16, crosshair; }
+
+  #electric-overlay {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+    background: rgba(100,200,255,0.15);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div id="electric-overlay"></div>
+
+<div id="hud">
+  <div class="title">STRESS RELIEF</div>
+  <div id="tool-label" style="color:#555">— Pilih senjata —</div>
+</div>
+
+<button id="spawn-roach">🪳 Spawn Kecoa</button>
+<button id="reset-btn">🗑 Reset</button>
+
+<div id="spray-colors">
+  <div class="color-dot selected" style="background:#ff3333" data-color="#ff3333"></div>
+  <div class="color-dot" style="background:#ffcc00" data-color="#ffcc00"></div>
+  <div class="color-dot" style="background:#00ff88" data-color="#00ff88"></div>
+  <div class="color-dot" style="background:#00aaff" data-color="#00aaff"></div>
+  <div class="color-dot" style="background:#ff00ff" data-color="#ff00ff"></div>
+  <div class="color-dot" style="background:#ffffff" data-color="#ffffff"></div>
+</div>
+
+<div id="toolbar">
+  <button class="tool-btn" data-tool="hammer">
+    <span class="icon">🔨</span>PALU
+  </button>
+  <button class="tool-btn" data-tool="fire">
+    <span class="icon">🔥</span>BAKAR
+  </button>
+  <button class="tool-btn" data-tool="gun">
+    <span class="icon">🔫</span>GUN
+  </button>
+  <button class="tool-btn" data-tool="spray">
+    <span class="icon">🎨</span>SPRAY
+  </button>
+  <button class="tool-btn" data-tool="freeze">
+    <span class="icon">❄️</span>FREEZE
+  </button>
+  <button class="tool-btn" data-tool="electric">
+    <span class="icon">⚡</span>LISTRIK
+  </button>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// ─── Audio Engine (Web Audio API) ────────────────────────
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playHammer() {
+  const ac = getAudio();
+  const sr = ac.sampleRate;
+
+  // Layer 1: heavy metal IMPACT thud (short, punchy, sub-bass)
+  const impactBuf = ac.createBuffer(1, sr * 0.5, sr);
+  const imp = impactBuf.getChannelData(0);
+  for (let i = 0; i < imp.length; i++) {
+    const t = i / sr;
+    // sub-bass punch: pitch drops from 180 → 40 Hz
+    const freq = 180 * Math.exp(-t * 14) + 40;
+    const env = Math.exp(-t * 18) * (1 - Math.exp(-t * 300));
+    imp[i] = Math.sin(2 * Math.PI * freq * t) * env * 1.0
+            + (Math.random()*2-1) * Math.exp(-t*120) * 0.5; // transient click
+  }
+  const impSrc = ac.createBufferSource();
+  impSrc.buffer = impactBuf;
+  const impGain = ac.createGain(); impGain.gain.value = 1.8;
+  // low-shelf boost
+  const lowShelf = ac.createBiquadFilter();
+  lowShelf.type = 'lowshelf'; lowShelf.frequency.value = 200; lowShelf.gain.value = 8;
+  impSrc.connect(lowShelf); lowShelf.connect(impGain); impGain.connect(ac.destination);
+  impSrc.start();
+
+  // Layer 2: glass/concrete CRACK & debris (mid-high crunch)
+  const crackBuf = ac.createBuffer(1, sr * 0.6, sr);
+  const cr = crackBuf.getChannelData(0);
+  for (let i = 0; i < cr.length; i++) {
+    const t = i / sr;
+    // initial sharp crack burst
+    const crackEnv = Math.exp(-t * 60) * 0.9;
+    const crackNoise = (Math.random()*2-1) * crackEnv;
+    // debris scattering tail
+    const debrisEnv = Math.exp(-t * 8) * (1 - Math.exp(-t * 80)) * 0.4;
+    const debris = (Math.random()*2-1) * debrisEnv;
+    // resonant crack tone
+    const tone = Math.sin(2*Math.PI*340*t + Math.sin(2*Math.PI*8*t)*3) * Math.exp(-t*30) * 0.2;
+    cr[i] = crackNoise + debris + tone;
+  }
+  const crSrc = ac.createBufferSource();
+  crSrc.buffer = crackBuf;
+  const crHp = ac.createBiquadFilter(); crHp.type = 'highpass'; crHp.frequency.value = 600;
+  const crGain = ac.createGain(); crGain.gain.value = 1.4;
+  // hard clip distortion for crunchy crack
+  const crDist = ac.createWaveShaper();
+  const crCurve = new Float32Array(512);
+  for (let i = 0; i < 512; i++) { const x=(i*2/512)-1; crCurve[i]=Math.max(-0.7, Math.min(0.7, x*2.5)); }
+  crDist.curve = crCurve;
+  crSrc.connect(crHp); crHp.connect(crDist); crDist.connect(crGain); crGain.connect(ac.destination);
+  crSrc.start(ac.currentTime + 0.005); // tiny offset after impact
+
+  // Layer 3: screen/glass resonance ring (high shimmer)
+  const ringBuf = ac.createBuffer(1, sr * 0.8, sr);
+  const rng = ringBuf.getChannelData(0);
+  for (let i = 0; i < rng.length; i++) {
+    const t = i / sr;
+    // glass resonance at multiple frequencies
+    const r1 = Math.sin(2*Math.PI*1400*t) * Math.exp(-t*6) * 0.15;
+    const r2 = Math.sin(2*Math.PI*2200*t) * Math.exp(-t*9) * 0.10;
+    const r3 = Math.sin(2*Math.PI*3100*t) * Math.exp(-t*12) * 0.07;
+    rng[i] = r1 + r2 + r3;
+  }
+  const rngSrc = ac.createBufferSource();
+  rngSrc.buffer = ringBuf;
+  const rngGain = ac.createGain(); rngGain.gain.value = 1.2;
+  rngSrc.connect(rngGain); rngGain.connect(ac.destination);
+  rngSrc.start(ac.currentTime + 0.01);
+}
+
+function playFire() {
+  const ac = getAudio();
+  // Whoosh + crackle
+  const dur = 0.5;
+  const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ac.sampleRate;
+    const env = Math.exp(-t * 6) * (1 - Math.exp(-t * 20));
+    // noise base
+    const noise = (Math.random() * 2 - 1) * env * 0.5;
+    // low rumble
+    const rumble = Math.sin(2 * Math.PI * 80 * t + Math.random() * 0.5) * env * 0.3;
+    d[i] = noise + rumble;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  // bandpass for fire tone
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 400;
+  bp.Q.value = 0.5;
+  const gain = ac.createGain();
+  gain.gain.value = 1.2;
+  src.connect(bp); bp.connect(gain); gain.connect(ac.destination);
+  src.start();
+}
+
+function playGun() {
+  const ac = getAudio();
+  const sr = ac.sampleRate;
+
+  // Layer 1: muzzle BANG — ultra-sharp transient + sub pressure wave
+  const bangBuf = ac.createBuffer(1, sr * 0.8, sr);
+  const b = bangBuf.getChannelData(0);
+  for (let i = 0; i < b.length; i++) {
+    const t = i / sr;
+    // explosive pressure burst — decays fast
+    const pressure = (Math.random()*2-1) * Math.exp(-t * 55) * 1.0;
+    // sub-bass shockwave (pitch drops 120→25 Hz)
+    const freq = 120 * Math.exp(-t * 10) + 25;
+    const boom = Math.sin(2*Math.PI*freq*t) * Math.exp(-t*9) * 0.85;
+    // mid crack (gunpowder snap)
+    const snap = (Math.random()*2-1) * Math.exp(-t*200) * 0.6;
+    b[i] = pressure + boom + snap;
+  }
+  const bangSrc = ac.createBufferSource();
+  bangSrc.buffer = bangBuf;
+  // hard saturator for that punchy "bang" distortion
+  const bangDist = ac.createWaveShaper();
+  const bangCurve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) {
+    const x = (i * 2 / 1024) - 1;
+    bangCurve[i] = Math.sign(x) * (1 - Math.exp(-Math.abs(x) * 6));
+  }
+  bangDist.curve = bangCurve;
+  const bangGain = ac.createGain(); bangGain.gain.value = 2.0;
+  // low-shelf boost for sub weight
+  const bangLow = ac.createBiquadFilter();
+  bangLow.type = 'lowshelf'; bangLow.frequency.value = 150; bangLow.gain.value = 10;
+  bangSrc.connect(bangDist); bangDist.connect(bangLow); bangLow.connect(bangGain); bangGain.connect(ac.destination);
+  bangSrc.start();
+
+  // Layer 2: mechanical CLICK — slide/bolt action (metallic click 20ms after)
+  const clickBuf = ac.createBuffer(1, sr * 0.12, sr);
+  const cl = clickBuf.getChannelData(0);
+  for (let i = 0; i < cl.length; i++) {
+    const t = i / sr;
+    const env = Math.exp(-t * 80) * (1 - Math.exp(-t * 600));
+    const metal = Math.sin(2*Math.PI*1800*t) * env * 0.5
+                + Math.sin(2*Math.PI*3200*t) * env * 0.25
+                + (Math.random()*2-1) * env * 0.3;
+    cl[i] = metal;
+  }
+  const clSrc = ac.createBufferSource();
+  clSrc.buffer = clickBuf;
+  const clGain = ac.createGain(); clGain.gain.value = 0.7;
+  const clHp = ac.createBiquadFilter(); clHp.type = 'highpass'; clHp.frequency.value = 800;
+  clSrc.connect(clHp); clHp.connect(clGain); clGain.connect(ac.destination);
+  clSrc.start(ac.currentTime + 0.02);
+
+  // Layer 3: echo / reverb tail — distant room reflection
+  const tailBuf = ac.createBuffer(1, sr * 1.2, sr);
+  const tl = tailBuf.getChannelData(0);
+  for (let i = 0; i < tl.length; i++) {
+    const t = i / sr;
+    // low rumble echo that decays slowly
+    const echo = (Math.random()*2-1) * Math.exp(-t * 3.5) * (1 - Math.exp(-t*40)) * 0.22;
+    const subEcho = Math.sin(2*Math.PI*55*t) * Math.exp(-t*4) * 0.18;
+    tl[i] = echo + subEcho;
+  }
+  const tlSrc = ac.createBufferSource();
+  tlSrc.buffer = tailBuf;
+  const tlLp = ac.createBiquadFilter(); tlLp.type = 'lowpass'; tlLp.frequency.value = 500;
+  const tlGain = ac.createGain(); tlGain.gain.value = 1.0;
+  tlSrc.connect(tlLp); tlLp.connect(tlGain); tlGain.connect(ac.destination);
+  tlSrc.start(ac.currentTime + 0.04); // slight delay for echo feel
+}
+
+function playSpray() {
+  const ac = getAudio();
+  // Hissing spray sound
+  const dur = 0.25;
+  const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ac.sampleRate;
+    const env = Math.sin(Math.PI * t / dur); // smooth in/out
+    d[i] = (Math.random() * 2 - 1) * env * 0.4;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 2000;
+  const gain = ac.createGain();
+  gain.gain.value = 0.8;
+  src.connect(hp); hp.connect(gain); gain.connect(ac.destination);
+  src.start();
+}
+
+function playRoachDie() {
+  const ac = getAudio();
+  // Crunch + squish
+  const dur = 0.3;
+  const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ac.sampleRate;
+    const env = Math.exp(-t * 20);
+    const crunch = (Math.random() * 2 - 1) * env * 0.6;
+    const tone = Math.sin(2 * Math.PI * 200 * t) * Math.exp(-t * 30) * 0.4;
+    d[i] = crunch + tone;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 600;
+  bp.Q.value = 2;
+  src.connect(bp); bp.connect(ac.destination);
+  src.start();
+}
+
+function playFreeze() {
+  const ac = getAudio();
+  // Icy whoosh: high-freq noise sweep + crystalline tones
+  const dur = 0.6;
+  const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ac.sampleRate;
+    const env = Math.exp(-t * 5) * (1 - Math.exp(-t * 30));
+    const noise = (Math.random() * 2 - 1) * env * 0.4;
+    // crystalline ping
+    const ping1 = Math.sin(2 * Math.PI * 1200 * t) * Math.exp(-t * 12) * 0.3;
+    const ping2 = Math.sin(2 * Math.PI * 1800 * t) * Math.exp(-t * 18) * 0.2;
+    d[i] = noise + ping1 + ping2;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 1500;
+  const gain = ac.createGain();
+  gain.gain.value = 1.3;
+  src.connect(hp); hp.connect(gain); gain.connect(ac.destination);
+  src.start();
+}
+
+function playIceShatter() {
+  const ac = getAudio();
+  const dur = 0.5;
+  const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ac.sampleRate;
+    const env = Math.exp(-t * 15);
+    const crack = (Math.random() * 2 - 1) * env * 0.8;
+    const crystal = Math.sin(2 * Math.PI * 2400 * t) * Math.exp(-t * 25) * 0.3;
+    d[i] = crack + crystal;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass'; hp.frequency.value = 2000;
+  src.connect(hp); hp.connect(ac.destination);
+  src.start();
+}
+
+function playElectric() {
+  const ac = getAudio();
+  // Buzzing zap with harmonics
+  const dur = 0.4;
+  const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / ac.sampleRate;
+    const env = Math.exp(-t * 8) * (1 - Math.exp(-t * 60));
+    // electric buzz: mix of saw-like harmonics
+    const buzz = (Math.sin(2*Math.PI*120*t) + Math.sin(2*Math.PI*240*t)*0.5 + Math.sin(2*Math.PI*360*t)*0.25) * env * 0.3;
+    // static noise
+    const zap = (Math.random() * 2 - 1) * env * 0.5;
+    d[i] = buzz + zap;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const dist = ac.createWaveShaper();
+  const curve = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const x=(i*2/256)-1; curve[i]=Math.tanh(x*6)/Math.tanh(6); }
+  dist.curve = curve;
+  const gain = ac.createGain();
+  gain.gain.value = 1.4;
+  src.connect(dist); dist.connect(gain); gain.connect(ac.destination);
+  src.start();
+}
+
+let lastElectricSound = 0;
+function maybePlayElectric() {
+  const now = Date.now();
+  if (now - lastElectricSound > 120) { playElectric(); lastElectricSound = now; }
+}
+
+let lastFireSound = 0;
+function maybePlayFire() {
+  const now = Date.now();
+  if (now - lastFireSound > 180) { playFire(); lastFireSound = now; }
+}
+
+// Throttle spray sound
+let lastSpraySound = 0;
+function maybePlaySpray() {
+  const now = Date.now();
+  if (now - lastSpraySound > 200) { playSpray(); lastSpraySound = now; }
+}
+
+let lastFreezeSound = 0;
+function maybePlayFreeze() {
+  const now = Date.now();
+  if (now - lastFreezeSound > 220) { playFreeze(); lastFreezeSound = now; }
+}
+
+// ─── Add Effects ─────────────────────────────────────────
+function addFreeze(x, y) {
+  iceBlocks.push({ x, y, r: Math.random()*20+30, age: 0, maxAge: 300 });
+  // ice crystal particles
+  for (let i = 0; i < 10; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = Math.random() * 5 + 1;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 2,
+      life: 1, color: `rgba(${150+Math.random()*100|0},${220+Math.random()*35|0},255,1)`,
+      size: Math.random()*4+2, isIce: true
+    });
+  }
+}
+
+function addLightning(x, y) {
+  // generate branching lightning bolt from top
+  function bolt(sx, sy, ex, ey, depth) {
+    const pts = [{x: sx, y: sy}];
+    const segs = 8;
+    for (let i = 1; i <= segs; i++) {
+      const t = i / segs;
+      const mx = sx + (ex - sx) * t + (Math.random()-0.5) * (60 / (depth+1));
+      const my = sy + (ey - sy) * t + (Math.random()-0.5) * (40 / (depth+1));
+      pts.push({x: mx, y: my});
+      // random branch
+      if (depth < 2 && Math.random() > 0.65) {
+        const bx = mx + (Math.random()-0.5) * 120;
+        const by = my + Math.random() * 80;
+        lightnings.push({ pts: bolt(mx, my, bx, by, depth+1), life: 1, alpha: 0.5, width: 1 });
+      }
+    }
+    pts.push({x: ex, y: ey});
+    return pts;
+  }
+  lightnings.push({ pts: bolt(x, 0, x + (Math.random()-0.5)*60, y, 0), life: 1, alpha: 1, width: 2.5 });
+  // burn mark on screen
+  electricField.push({ x, y, r: Math.random()*18+10, alpha: 0.7 });
+  shakeScreen();
+}
+
+const electricOverlay = document.getElementById('electric-overlay');
+let electricFlashTimer = 0;
+function electricFlash() {
+  electricOverlay.style.opacity = '1';
+  electricFlashTimer = 3;
+}
+
+// ─── State ───────────────────────────────────────────────
+let currentTool = null;
+let sprayColor = '#ff3333';
+let isMouseDown = false;
+let mouseX = 0, mouseY = 0;
+
+// Effects layers
+const cracks = [];       // {x, y, lines:[]}
+const fires = [];        // {x, y, r, age, maxAge}
+const bulletHoles = [];  // {x, y}
+const sprays = [];       // {x, y, r, color, alpha}
+const cockroaches = [];  // {x, y, vx, vy, angle, dead, fire, hp}
+const particles = [];    // {x, y, vx, vy, life, color, size}
+const flashes = [];      // {x, y, r, alpha}
+const embers = [];       // for fire effect
+const iceBlocks = [];    // {x, y, r, age, roach} frozen zones
+const lightnings = [];   // {pts[], life, alpha}
+const electricField = [];// persistent zap marks on screen
+
+// ─── Tool select ─────────────────────────────────────────
+const toolBtns = document.querySelectorAll('.tool-btn');
+const toolLabel = document.getElementById('tool-label');
+const sprayColors = document.getElementById('spray-colors');
+const cursorMap = {
+  hammer:   'cursor-hammer',
+  fire:     'cursor-fire',
+  gun:      'cursor-gun',
+  spray:    'cursor-spray',
+  freeze:   'cursor-freeze',
+  electric: 'cursor-electric',
+};
+const labelMap = {
+  hammer:   '🔨 PALU — Klik untuk hancurkan',
+  fire:     '🔥 BAKAR — Klik & drag untuk membakar',
+  gun:      '🔫 GUN — Tembak!',
+  spray:    '🎨 SPRAY — Corat-coret bebas',
+  freeze:   '❄️ FREEZE — Bekukan lalu pecahkan!',
+  electric: '⚡ LISTRIK — Setrum layar & kecoa!',
+};
+
+toolBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tool = btn.dataset.tool;
+    if (currentTool === tool) { setTool(null); return; }
+    setTool(tool);
+  });
+});
+
+function setTool(tool) {
+  currentTool = tool;
+  toolBtns.forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+  // remove cursor classes
+  Object.values(cursorMap).forEach(c => document.body.classList.remove(c));
+  if (tool && cursorMap[tool]) document.body.classList.add(cursorMap[tool]);
+  toolLabel.textContent = tool ? labelMap[tool] : '— Pilih senjata —';
+  sprayColors.classList.toggle('show', tool === 'spray');
+}
+
+// spray color picker
+document.querySelectorAll('.color-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+    dot.classList.add('selected');
+    sprayColor = dot.dataset.color;
+  });
+});
+
+// ─── Spawn cockroach ─────────────────────────────────────
+document.getElementById('spawn-roach').addEventListener('click', () => {
+  spawnRoach();
+});
+
+function spawnRoach(x, y) {
+  cockroaches.push({
+    x: x ?? Math.random() * canvas.width,
+    y: y ?? Math.random() * (canvas.height - 200) + 50,
+    vx: (Math.random() - 0.5) * 3,
+    vy: (Math.random() - 0.5) * 3,
+    angle: Math.random() * Math.PI * 2,
+    dead: false,
+    onFire: false,
+    hp: 3,
+    fireAge: 0,
+    scurry: Math.random() * 0.2 + 0.05,
+    size: Math.random() * 8 + 18,
+  });
+}
+
+// spawn 3 roaches initially
+for (let i = 0; i < 3; i++) spawnRoach();
+
+// ─── Canvas interaction ───────────────────────────────────
+canvas.addEventListener('mousedown', e => {
+  isMouseDown = true;
+  handleClick(e.clientX, e.clientY);
+});
+canvas.addEventListener('mousemove', e => {
+  mouseX = e.clientX; mouseY = e.clientY;
+  if (isMouseDown && (currentTool === 'fire' || currentTool === 'spray')) {
+    handleClick(e.clientX, e.clientY);
+  }
+});
+canvas.addEventListener('mouseup', () => isMouseDown = false);
+
+// Touch support
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  isMouseDown = true;
+  const t = e.touches[0];
+  handleClick(t.clientX, t.clientY);
+});
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  mouseX = t.clientX; mouseY = t.clientY;
+  if (currentTool === 'fire' || currentTool === 'spray') handleClick(t.clientX, t.clientY);
+});
+canvas.addEventListener('touchend', () => isMouseDown = false);
+
+function handleClick(x, y) {
+  if (!currentTool) return;
+
+  // Check cockroach hit
+  if (currentTool === 'hammer' || currentTool === 'gun' || currentTool === 'fire' || currentTool === 'freeze' || currentTool === 'electric') {
+    cockroaches.forEach(r => {
+      if (r.dead) {
+        // smash frozen roach
+        if (currentTool === 'hammer' && r.frozen) {
+          const dx = r.x - x, dy = r.y - y;
+          if (Math.sqrt(dx*dx+dy*dy) < r.size*2) { r.hp = 0; killRoach(r, x, y); playIceShatter(); }
+        }
+        return;
+      }
+      const dx = r.x - x, dy = r.y - y;
+      const hitR = currentTool === 'fire' || currentTool === 'freeze' || currentTool === 'electric' ? 70 : r.size * 1.5;
+      const hit = Math.sqrt(dx*dx + dy*dy) < hitR;
+      if (hit) {
+        if (currentTool === 'fire')     { r.onFire = true; }
+        else if (currentTool === 'freeze') { r.frozen = true; r.frozenAge = 0; r.vx = 0; r.vy = 0; }
+        else if (currentTool === 'electric') { r.electrified = true; r.elecAge = 0; r.vx = (Math.random()-0.5)*15; r.vy = (Math.random()-0.5)*15; r.hp--; if(r.hp<=0) killRoach(r,x,y); }
+        else {
+          r.hp--;
+          r.vx = (Math.random() - 0.5) * 12;
+          r.vy = (Math.random() - 0.5) * 12;
+          if (r.hp <= 0) killRoach(r, x, y);
+        }
+      }
+    });
+  }
+
+  switch (currentTool) {
+    case 'hammer':   addCrack(x, y); addFlash(x, y, '#ffffff'); shakeScreen(); playHammer(); break;
+    case 'fire':     addFire(x, y); maybePlayFire(); break;
+    case 'gun':      addBulletHole(x, y); addFlash(x, y, '#ffcc00'); shootEffect(x, y); playGun(); break;
+    case 'spray':    addSpray(x, y); maybePlaySpray(); break;
+    case 'freeze':   addFreeze(x, y); maybePlayFreeze(); break;
+    case 'electric': addLightning(x, y); addFlash(x, y, '#88ccff'); maybePlayElectric(); electricFlash(); break;
+  }
+}
+
+function killRoach(r, cx, cy) {
+  r.dead = true;
+  playRoachDie();
+  for (let i = 0; i < 12; i++) {
+    particles.push({
+      x: r.x, y: r.y,
+      vx: (Math.random()-0.5)*8, vy: (Math.random()-0.5)*8 - 3,
+      life: 1, color: r.onFire ? '#ff6600' : '#4a3000',
+      size: Math.random()*4+2
+    });
+  }
+}
+
+// ─── Effects ─────────────────────────────────────────────
+function addCrack(x, y) {
+  const lines = [];
+  const numMain = Math.floor(Math.random() * 4) + 7; // more main cracks
+
+  for (let i = 0; i < numMain; i++) {
+    // vary angles unevenly — more natural than even distribution
+    const angle = (Math.PI * 2 / numMain) * i + (Math.random() - 0.5) * 0.9;
+    const len = Math.random() * 160 + 80; // longer cracks
+    const pts = [{x, y}];
+    let cx2 = x, cy2 = y;
+    let dir = angle;
+    const segs = 6;
+    for (let j = 0; j < segs; j++) {
+      dir += (Math.random() - 0.5) * 0.55;
+      const step = len / segs;
+      cx2 += Math.cos(dir) * step;
+      cy2 += Math.sin(dir) * step;
+      pts.push({x: cx2, y: cy2});
+    }
+    lines.push({pts, width: Math.random()*1.5+1.5}); // varied width
+
+    // 1–2 sub-cracks per main crack at random points
+    const numSub = Math.random() > 0.4 ? (Math.random()>0.5 ? 2 : 1) : 0;
+    for (let s = 0; s < numSub; s++) {
+      const anchorIdx = Math.floor(Math.random()*(pts.length-1))+1;
+      const anchor = pts[anchorIdx];
+      const subAngle = dir + (Math.random()-0.5)*1.4 + (Math.random()>0.5?Math.PI/4:-Math.PI/4);
+      const subLen = len * (Math.random()*0.35+0.15);
+      const sub = [{x: anchor.x, y: anchor.y}];
+      let sd = subAngle;
+      for (let j = 0; j < 3; j++) {
+        sd += (Math.random()-0.5)*0.5;
+        sub.push({x: anchor.x + Math.cos(sd)*subLen*(j+1)/3, y: anchor.y + Math.sin(sd)*subLen*(j+1)/3});
+      }
+      lines.push({pts: sub, width: Math.random()*0.8+0.5});
+    }
+  }
+
+  // impact dent circle
+  const dentR = Math.random()*10+14;
+  cracks.push({x, y, lines, dentR, age: 0});
+
+  // glass shards — more and bigger
+  for (let i = 0; i < 24; i++) {
+    const ang = Math.random()*Math.PI*2;
+    const spd = Math.random()*18+4;
+    particles.push({
+      x: x + (Math.random()-0.5)*10,
+      y: y + (Math.random()-0.5)*10,
+      vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - Math.random()*6,
+      life: 1,
+      color: Math.random()>0.4
+        ? `rgba(${200+Math.random()*55|0},${220+Math.random()*35|0},255,1)`
+        : `rgba(${140+Math.random()*60|0},${140+Math.random()*60|0},${160+Math.random()*60|0},1)`,
+      size: Math.random()*8+2, isShard: true,
+      rot: Math.random()*Math.PI*2, rotV: (Math.random()-0.5)*0.3
+    });
+  }
+
+  // dust puff particles
+  for (let i = 0; i < 12; i++) {
+    const ang = Math.random()*Math.PI*2;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang)*(Math.random()*4+1), vy: Math.sin(ang)*(Math.random()*4+1) - 2,
+      life: 1, color: `rgba(180,170,160,${Math.random()*0.4+0.2})`,
+      size: Math.random()*12+6, isDust: true
+    });
+  }
+}
+
+function addFire(x, y) {
+  fires.push({x, y, r: Math.random()*20+25, age: 0, maxAge: 180});
+  for (let i = 0; i < 5; i++) {
+    embers.push({
+      x: x + (Math.random()-0.5)*20,
+      y: y + (Math.random()-0.5)*20,
+      vx: (Math.random()-0.5)*3,
+      vy: -Math.random()*4-2,
+      life: 1, size: Math.random()*3+1
+    });
+  }
+}
+
+function addBulletHole(x, y) {
+  bulletHoles.push({x, y, r: Math.random()*6+8});
+  for (let i = 0; i < 10; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = Math.random() * 8 + 3;
+    particles.push({
+      x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd,
+      life: 1, color: '#ff6600', size: Math.random()*3+1
+    });
+  }
+}
+
+function addSpray(x, y) {
+  const count = 8;
+  for (let i = 0; i < count; i++) {
+    sprays.push({
+      x: x + (Math.random()-0.5)*30,
+      y: y + (Math.random()-0.5)*30,
+      r: Math.random()*14+4,
+      color: sprayColor,
+      alpha: Math.random()*0.6+0.2
+    });
+  }
+}
+
+function addFlash(x, y, color) {
+  flashes.push({x, y, r: 0, maxR: 80, alpha: 1, color});
+}
+
+function shootEffect(x, y) {
+  // bullet trail from right edge
+  particles.push({
+    x, y, vx: 0, vy: 0,
+    life: 0.5, color: '#ffff00', size: 8, flash: true
+  });
+}
+
+let shakeAmt = 0;
+function shakeScreen() { shakeAmt = 12; }
+
+// ─── Draw helpers ─────────────────────────────────────────
+function drawCockroach(r) {
+  ctx.save();
+  ctx.translate(r.x, r.y);
+  ctx.rotate(r.angle);
+  const s = r.size / 20;
+  ctx.scale(s, s);
+
+  if (r.dead) ctx.globalAlpha = 0.5;
+  if (r.onFire) {
+    ctx.shadowColor = '#ff6600';
+    ctx.shadowBlur = 15;
+  }
+  if (r.frozen) {
+    ctx.shadowColor = '#88ddff';
+    ctx.shadowBlur = 20;
+    ctx.globalAlpha = 0.85;
+  }
+  if (r.electrified) {
+    ctx.shadowColor = '#ffff44';
+    ctx.shadowBlur = 18 + Math.random()*10;
+  }
+
+  // body
+  ctx.fillStyle = r.frozen ? '#88ccee' : r.electrified ? '#dddd44' : r.dead ? '#2a1500' : '#1a0f00';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 10, 18, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // head
+  ctx.fillStyle = r.frozen ? '#aaddff' : r.electrified ? '#eeee66' : r.dead ? '#1a0a00' : '#0f0800';
+  ctx.beginPath();
+  ctx.ellipse(0, -20, 6, 7, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // antennae
+  ctx.strokeStyle = r.dead ? '#2a1500' : '#3a2000';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-3, -24);
+  ctx.quadraticCurveTo(-15, -40, -20, -50);
+  ctx.moveTo(3, -24);
+  ctx.quadraticCurveTo(15, -40, 20, -50);
+  ctx.stroke();
+
+  // legs
+  ctx.strokeStyle = r.dead ? '#2a1500' : '#2a1800';
+  ctx.lineWidth = 2;
+  const legY = [-10, 0, 10];
+  legY.forEach((ly, i) => {
+    const wiggle = r.dead ? 0 : Math.sin(Date.now()/80 + i) * 5;
+    ctx.beginPath(); ctx.moveTo(-10, ly); ctx.lineTo(-22, ly-8+wiggle); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, ly);  ctx.lineTo(22, ly-8-wiggle); ctx.stroke();
+  });
+
+  // wing sheen
+  ctx.fillStyle = r.dead ? 'rgba(80,40,0,0.3)' : 'rgba(60,40,0,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 8, 14, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ─── Main loop ────────────────────────────────────────────
+function update() {
+  // cockroach AI
+  cockroaches.forEach(r => {
+    if (r.dead) {
+      if (r.onFire) r.fireAge++;
+      return;
+    }
+
+    // frozen: can't move, thaws after time
+    if (r.frozen) {
+      r.frozenAge = (r.frozenAge || 0) + 1;
+      if (r.frozenAge > 240) { r.frozen = false; } // thaw
+      return;
+    }
+
+    // electrified: jitter & slow
+    if (r.electrified) {
+      r.elecAge = (r.elecAge || 0) + 1;
+      if (r.elecAge > 40) r.electrified = false;
+      r.x += (Math.random()-0.5)*8;
+      r.y += (Math.random()-0.5)*8;
+      return;
+    }
+
+    // scurry
+    r.angle += (Math.random()-0.5) * r.scurry;
+    r.vx += Math.cos(r.angle) * 0.2;
+    r.vy += Math.sin(r.angle) * 0.2;
+    // friction
+    r.vx *= 0.92; r.vy *= 0.92;
+    // speed limit
+    const spd = Math.sqrt(r.vx*r.vx + r.vy*r.vy);
+    if (spd > 5) { r.vx = r.vx/spd*5; r.vy = r.vy/spd*5; }
+
+    // flee from mouse if close
+    const dx = r.x - mouseX, dy = r.y - mouseY;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    if (dist < 150) {
+      r.vx += dx/dist * 2.5;
+      r.vy += dy/dist * 2.5;
+      r.angle = Math.atan2(r.vy, r.vx);
+    }
+
+    r.x += r.vx; r.y += r.vy;
+
+    // bounce walls
+    if (r.x < 30) { r.x = 30; r.vx *= -1; }
+    if (r.x > canvas.width-30) { r.x = canvas.width-30; r.vx *= -1; }
+    if (r.y < 30) { r.y = 30; r.vy *= -1; }
+    if (r.y > canvas.height-100) { r.y = canvas.height-100; r.vy *= -1; }
+
+    // fire spread
+    if (r.onFire) {
+      r.fireAge++;
+      addFire(r.x, r.y);
+      if (r.fireAge > 120) { r.hp = 0; killRoach(r, r.x, r.y); }
+    }
+  });
+
+  // age fires
+  fires.forEach(f => f.age++);
+
+  // age ice blocks
+  iceBlocks.forEach(b => b.age++);
+
+  // decay lightnings
+  lightnings.forEach(l => { l.life -= 0.12; l.alpha = l.life; });
+
+  // electric overlay flicker
+  if (electricFlashTimer > 0) {
+    electricFlashTimer--;
+    electricOverlay.style.opacity = electricFlashTimer > 0 ? (Math.random()*0.3+0.1).toString() : '0';
+  } else {
+    electricOverlay.style.opacity = '0';
+  }
+
+  // particles
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.3; // gravity
+    p.life -= 0.025;
+    p.vx *= 0.96;
+  });
+
+  // embers
+  embers.forEach(e => {
+    e.x += e.vx; e.y += e.vy;
+    e.vx += (Math.random()-0.5)*0.3;
+    e.life -= 0.02;
+  });
+
+  // flashes
+  flashes.forEach(f => {
+    f.r += 8;
+    f.alpha -= 0.08;
+  });
+
+  // shake
+  if (shakeAmt > 0) shakeAmt *= 0.8;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background
+  ctx.fillStyle = '#0a0a0a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Screen shake
+  const sx = shakeAmt > 0.5 ? (Math.random()-0.5)*shakeAmt : 0;
+  const sy = shakeAmt > 0.5 ? (Math.random()-0.5)*shakeAmt : 0;
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  // Draw spray paint
+  sprays.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = s.color;
+    ctx.globalAlpha = s.alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+
+  // Draw bullet holes
+  bulletHoles.forEach(b => {
+    // shadow
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r+4, 0, Math.PI*2);
+    const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r+4);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.5)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    // hole
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+    ctx.fillStyle = '#000';
+    ctx.fill();
+    // ring
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // cracks around bullet hole (small)
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI*2/6)*i + 0.2;
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(a)*b.r, b.y + Math.sin(a)*b.r);
+      ctx.lineTo(b.x + Math.cos(a)*(b.r+20), b.y + Math.sin(a)*(b.r+20));
+      ctx.strokeStyle = 'rgba(100,100,100,0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  });
+
+  // Draw cracks
+  cracks.forEach(c => {
+    // shadow glow behind crack zone
+    const shadowG = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.dentR*5);
+    shadowG.addColorStop(0, 'rgba(0,0,0,0.55)');
+    shadowG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(c.x, c.y, c.dentR*5, 0, Math.PI*2);
+    ctx.fillStyle = shadowG; ctx.fill();
+
+    // draw each crack line with proper depth layering
+    c.lines.forEach(line => {
+      const pts = line.pts || line;
+      const w = line.width || 1.5;
+      if (pts.length < 2) return;
+
+      // 1. thick dark shadow beneath
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.lineWidth = w * 4;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // 2. mid dark crack body
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = 'rgba(10,10,20,0.95)';
+      ctx.lineWidth = w * 2.2;
+      ctx.stroke();
+
+      // 3. bright white highlight edge (light catching the fracture)
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = 'rgba(220,235,255,0.55)';
+      ctx.lineWidth = w * 0.7;
+      ctx.stroke();
+    });
+
+    // dent crater — dark concave circle with rim highlight
+    const dentR = c.dentR;
+    // crater shadow fill
+    const cg = ctx.createRadialGradient(c.x+dentR*0.15, c.y+dentR*0.15, 0, c.x, c.y, dentR);
+    cg.addColorStop(0, 'rgba(0,0,0,0.95)');
+    cg.addColorStop(0.6, 'rgba(0,0,0,0.7)');
+    cg.addColorStop(1, 'rgba(30,30,40,0.3)');
+    ctx.beginPath(); ctx.arc(c.x, c.y, dentR, 0, Math.PI*2);
+    ctx.fillStyle = cg; ctx.fill();
+
+    // rim highlight (top-left bright, bottom-right dark)
+    ctx.beginPath(); ctx.arc(c.x, c.y, dentR, Math.PI*1.1, Math.PI*1.9);
+    ctx.strokeStyle = 'rgba(200,215,255,0.5)';
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(c.x, c.y, dentR, Math.PI*0.1, Math.PI*0.9);
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.lineWidth = 1.5; ctx.stroke();
+
+    // inner bright glint
+    ctx.beginPath(); ctx.arc(c.x - dentR*0.3, c.y - dentR*0.3, dentR*0.18, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill();
+  });
+
+  // Draw fires
+  fires.forEach(f => {
+    if (f.age > f.maxAge) return;
+    const prog = f.age / f.maxAge;
+    const r = f.r * (1 - prog * 0.3);
+    // outer glow
+    const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r*2.5);
+    grad.addColorStop(0, `rgba(255,200,50,${0.9*(1-prog)})`);
+    grad.addColorStop(0.3, `rgba(255,100,0,${0.7*(1-prog)})`);
+    grad.addColorStop(0.6, `rgba(200,30,0,${0.4*(1-prog)})`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, r*2.5, 0, Math.PI*2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // flame shape
+    const t = Date.now()/200;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    for (let i = 0; i < 3; i++) {
+      const flameH = r*(1.2+Math.sin(t+i)*0.2)*(1-prog);
+      const flameW = r*(0.6+Math.cos(t*0.7+i)*0.1);
+      const ox = Math.sin(t+i*2.1)*r*0.2;
+      ctx.beginPath();
+      ctx.moveTo(ox-flameW/2, 0);
+      ctx.quadraticCurveTo(ox-flameW, -flameH*0.5, ox, -flameH);
+      ctx.quadraticCurveTo(ox+flameW, -flameH*0.5, ox+flameW/2, 0);
+      ctx.closePath();
+      const fg = ctx.createLinearGradient(0, 0, 0, -flameH);
+      fg.addColorStop(0, `rgba(255,150,0,${0.9*(1-prog)})`);
+      fg.addColorStop(0.5, `rgba(255,80,0,${0.7*(1-prog)})`);
+      fg.addColorStop(1, `rgba(255,255,100,${0.4*(1-prog)})`);
+      ctx.fillStyle = fg;
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // Draw electric burn marks (persistent)
+  electricField.forEach(e => {
+    const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r);
+    g.addColorStop(0, `rgba(80,180,255,${e.alpha*0.8})`);
+    g.addColorStop(0.5, `rgba(40,100,200,${e.alpha*0.4})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
+    ctx.fillStyle = g; ctx.fill();
+    // scorched ring
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r*0.4, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(0,0,0,${e.alpha*0.6})`; ctx.fill();
+  });
+
+  // Draw lightning bolts
+  lightnings.forEach(l => {
+    if (l.life <= 0 || l.pts.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = l.alpha;
+    // glow
+    ctx.shadowColor = '#88ddff';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.moveTo(l.pts[0].x, l.pts[0].y);
+    l.pts.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = l.width || 1.5;
+    ctx.stroke();
+    // inner bright
+    ctx.shadowBlur = 5;
+    ctx.strokeStyle = '#cceeff';
+    ctx.lineWidth = (l.width || 1.5) * 0.4;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Draw ice blocks
+  iceBlocks.forEach(b => {
+    if (b.age > b.maxAge) return;
+    const prog = b.age / b.maxAge;
+    const alpha = 1 - prog;
+    const r = b.r;
+    // ice glow
+    const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r*2);
+    g.addColorStop(0, `rgba(180,240,255,${0.6*alpha})`);
+    g.addColorStop(0.4, `rgba(100,180,255,${0.4*alpha})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(b.x, b.y, r*2, 0, Math.PI*2);
+    ctx.fillStyle = g; ctx.fill();
+    // ice hexagonal crystal shapes
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.globalAlpha = 0.5 * alpha;
+    for (let i = 0; i < 6; i++) {
+      const ang = (Math.PI/3)*i;
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(Math.cos(ang)*r, Math.sin(ang)*r);
+      ctx.strokeStyle = '#aaddff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    // snowflake center
+    ctx.beginPath();
+    ctx.arc(0, 0, r*0.25, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(200,240,255,${alpha})`;
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Cockroaches
+  cockroaches.forEach(r => drawCockroach(r));
+
+  // Particles
+  particles.forEach(p => {
+    if (p.life <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    if (p.isShard) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot || 0);
+      ctx.beginPath();
+      ctx.moveTo(0, -p.size);
+      ctx.lineTo(p.size*0.7, p.size*0.4);
+      ctx.lineTo(-p.size*0.7, p.size*0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      if (p.rotV) p.rot = (p.rot||0) + p.rotV;
+    } else if (p.isDust) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI*2);
+      ctx.fill();
+    } else if (p.isIce) {
+      // snowflake-ish diamond
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - p.size);
+      ctx.lineTo(p.x + p.size, p.y);
+      ctx.lineTo(p.x, p.y + p.size);
+      ctx.lineTo(p.x - p.size, p.y);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // Embers
+  embers.forEach(e => {
+    if (e.life <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = e.life;
+    ctx.fillStyle = `rgb(${255},${Math.floor(100+e.life*100)},0)`;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.size, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Flashes
+  flashes.forEach(f => {
+    if (f.alpha <= 0) return;
+    const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+    grad.addColorStop(0, `rgba(${f.color === '#ffcc00' ? '255,220,80' : '255,255,255'},${f.alpha})`);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  });
+
+  ctx.restore(); // end shake
+
+  // cleanup
+  for (let i = particles.length-1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i,1);
+  for (let i = embers.length-1; i >= 0; i--) if (embers[i].life <= 0) embers.splice(i,1);
+  for (let i = flashes.length-1; i >= 0; i--) if (flashes[i].alpha <= 0) flashes.splice(i,1);
+  for (let i = fires.length-1; i >= 0; i--) if (fires[i].age > fires[i].maxAge) fires.splice(i,1);
+  for (let i = iceBlocks.length-1; i >= 0; i--) if (iceBlocks[i].age > iceBlocks[i].maxAge) iceBlocks.splice(i,1);
+  for (let i = lightnings.length-1; i >= 0; i--) if (lightnings[i].life <= 0) lightnings.splice(i,1);
+}
+
+// Reset
+document.getElementById('reset-btn').addEventListener('click', () => {
+  cracks.length = 0;
+  fires.length = 0;
+  bulletHoles.length = 0;
+  sprays.length = 0;
+  cockroaches.length = 0;
+  particles.length = 0;
+  embers.length = 0;
+  flashes.length = 0;
+  iceBlocks.length = 0;
+  lightnings.length = 0;
+  electricField.length = 0;
+  for (let i = 0; i < 3; i++) spawnRoach();
+});
+
+// Resize
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+// Loop
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
